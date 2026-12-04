@@ -4,7 +4,7 @@
 :root{color-scheme:light;--page:#f7f5ef;--surface:#fff;--ink:#28392e;--sub:#657267;--edge:#d7dbd1;--soft:#e4e9df;--accent:#345941;--on:#fff}html[data-theme=dark]{color-scheme:dark;--page:#181e1a;--surface:#242d27;--ink:#e8e9df;--sub:#aebcaf;--edge:#3b493e;--soft:#354439;--accent:#a9c59a;--on:#17251b}body,dialog{background:var(--page);color:var(--ink)}.recipe,.panel,nav,input,select{background:var(--surface);color:var(--ink)}input,select,nav,.line{border-color:var(--edge)}button{background:var(--soft);color:var(--ink)}button.primary,.active{background:var(--accent)!important;color:var(--on)!important}small,.muted,.note,nav button{color:var(--sub)}a,nav button.sel{color:var(--accent)}nav button{background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;font-size:10px}nav button svg{width:24px;height:24px;stroke-width:1.65}nav button.sel svg{background:var(--soft);border-radius:8px;box-shadow:0 0 0 5px var(--soft)}.heart{background:var(--surface);color:var(--accent)}.art{height:auto;aspect-ratio:1.35;overflow:hidden}.art img{width:100%;height:100%;min-width:0;min-height:0;display:block;object-fit:cover}.theme{font-size:12px;padding:8px;max-width:120px}.top{gap:8px}main{padding-top:calc(20px + env(safe-area-inset-top))} @media(min-width:650px){.art{height:auto}}
 
 #import-form,#import-preview:not([hidden]){display:grid;gap:12px;margin-top:12px}#import-form label,#import-preview label{display:grid;gap:4px}#import-preview textarea{width:100%;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:12px;padding:10px;resize:vertical}#import-panel summary{cursor:pointer}dialog a{color:inherit}
-.recipe-placeholder{font-size:2.5rem}.line input[type=number]{width:5rem}.line select{min-width:0;max-width:100%}#import-panel details{margin-top:12px}.online-query{display:grid;gap:4px;flex:1;min-width:0}.online-query input{width:100%}.online-card .info button{width:100%;margin-top:8px}#import-form label[hidden]{display:none}</style><main><div class="top"><div class="brand">matro<span style="color:#8c9e78">.</span></div><select class="theme" aria-label="Utseende" id="theme" onchange="setTheme(this.value)"><option value="system">System</option><option value="light">Ljust</option><option value="dark">Mörkt</option></select></div><div id="view"><h1>Vad ska vi äta?</h1><p>Matro behöver JavaScript för att fungera. Om detta meddelande ligger kvar, öppna filen i Safari eller Chrome istället för i förhandsvisningen.</p></div></main><nav id="nav"></nav><dialog id="detail"></dialog><dialog id="search-import" oncancel="event.preventDefault();closeSearchImport()"></dialog><script>
+.recipe-placeholder{font-size:2.5rem}.line input[type=number]{width:5rem}.line select{min-width:0;max-width:100%}#import-panel details{margin-top:12px}.online-query{display:grid;gap:4px;flex:1;min-width:0}.online-query input{width:100%}.online-card .info button{width:100%;margin-top:8px}#import-form label[hidden]{display:none}.online-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:end;margin:12px 0}.online-label{grid-column:1/-1}.online-form .online-query,.online-form button{box-sizing:border-box;height:46px;margin:0}.online-form .online-query{display:block;width:100%;min-width:0}.online-card .art>*{grid-area:1/1}.online-card .info a{display:inline-block;margin-top:8px;color:var(--ink)}#wake-status:not(:empty){display:block;margin-top:6px}</style><main><div class="top"><div class="brand">matro<span style="color:#8c9e78">.</span></div><select class="theme" aria-label="Utseende" id="theme" onchange="setTheme(this.value)"><option value="system">System</option><option value="light">Ljust</option><option value="dark">Mörkt</option></select></div><div id="view"><h1>Vad ska vi äta?</h1><p>Matro behöver JavaScript för att fungera. Om detta meddelande ligger kvar, öppna filen i Safari eller Chrome istället för i förhandsvisningen.</p></div></main><nav id="nav"></nav><dialog id="detail"></dialog><script>
 window.addEventListener("error",function(e){document.getElementById("view").innerHTML="<h1>Matro kunde inte starta</h1><p></p>";document.querySelector("#view p").textContent=e.message;});
 const recipes=[
 {id:1,name:'Krämig citronpasta',emoji:'🍝',bg:'#e8dfbc',time:20,cat:'Vegetariskt',ingredients:[[300,'g','pasta'],[2,'dl','grädde'],[1,'st','citron'],[80,'g','parmesan']],steps:['Koka pastan enligt förpackningen.','Värm grädde med citronskal och lite citronsaft.','Vänd ner pasta och parmesan. Smaka av.']},
@@ -31,8 +31,8 @@ function allRecipes(){return [...recipes,...state.imports]}
 function findRecipe(id){return allRecipes().find(r=>r.id===id)}
 function cards(rs){return `<div class="grid">${rs.map(r=>`<article class="recipe"><div class="art" style="--bg:${r.bg||"var(--soft)"}" onclick="show(${r.id})">${recipeImage(r)}</div><button class="heart" aria-label="Spara favorit" onclick="fav(${r.id})">${state.fav.includes(r.id)?'♥':'♡'}</button><div class="info" onclick="show(${r.id})"><b>${esc(r.name)}</b><small>${r.id>0?`${r.time} min · ${r.cat}`:`${r.servings} portioner`}</small></div></article>`).join('')}</div>${rs.length?'':'<p class="muted">Inga recept hittades.</p>'}`}
 function results(){let rs=allRecipes().filter(r=>(filter==='Alla'||(filter==='Snabblagat'?r.time>0&&r.time<=25:r.cat===filter))&&(!query||(r.name+' '+r.ingredients.map(i=>i[2]).join(' ')).toLowerCase().includes(query.toLowerCase())));$('results').innerHTML=cards(rs)}function setFilter(f){filter=f;document.querySelectorAll('.chips button').forEach(b=>b.classList.toggle('active',b.textContent===f));results()}
-function render(){ $('nav').innerHTML=['⌂|Upptäck','⌕|Sök','♡|Mina recept','▦|Veckomeny','☷|Inköpslista'].map((x,i)=>`<button class="${tab===i?'sel':''}" aria-current="${tab===i?'page':'false'}" onclick="go(${i})">${icon(i)}${x.split('|')[1]}</button>`).join('');let v=$('view');if(tab<2){v.innerHTML=`<h1>${tab?'Hitta ditt recept':'Vad ska vi äta?'}</h1><p class="muted">${tab?'Sök på maträtt eller ingrediens.':'God mat. Mindre vardagsstress.'}</p>${tab===1?onlineSearchForm():`<input type="search" placeholder="Sök recept eller ingrediens" value="${esc(query)}" oninput="query=this.value;results()">`}<div class="chips">${['Alla','Snabblagat','Vegetariskt','Budget','Barnvänligt'].map(f=>`<button class="${filter===f?'active':''}" onclick="setFilter('${f}')">${f}</button>`).join('')}</div><h2>${tab?'Sparade och inbyggda recept':'Inspiration till middagen'}</h2><div id="results"></div>${tab===1?onlineSearchView():""}`;results()}else if(tab===2){v.innerHTML=`<h1>Mina recept</h1>${cards(allRecipes().filter(r=>r.id<0||state.fav.includes(r.id)))}${importView()}`}else if(tab===3){v.innerHTML=`<h1>Veckomeny</h1><p class="muted">Välj recept och antal portioner. Inköpslistan uppdateras automatiskt.</p>${days.map(dayPanel).join("")}<button class="primary" onclick="go(4)">Visa inköpslistan</button>`}else{v.innerHTML=`<h1>Inköpslista</h1><div class="panel"><form class="actions" onsubmit="addManual(event)"><input id="manual" required placeholder="Lägg till vara" style="flex:1;min-width:0"><button class="primary">+</button></form>${state.list.map((l,i)=>`<div class="line"><label class="${l.done?'checked':''}"><input type="checkbox" ${l.done?'checked':''} onchange="state.list[${i}].done=this.checked;save();render()"> ${l.qty?esc(+l.qty.toFixed(2)+' '+l.unit+' '):''}${esc(l.name)}</label><button aria-label="Ta bort" onclick="state.list.splice(${i},1);save();render()">×</button></div>`).join('')||'<p class="muted">Listan är tom.</p>'}</div><button onclick="state.list=state.list.filter(l=>!l.done);save();render()">Ta bort avbockade</button>`}}
-function show(id,reset=true){let r=findRecipe(id);if(reset)portions=r.servings||4;$('detail').innerHTML=`<div class="top"><small>${r.id>0?"MATRO · EGET EXEMPELRECEPT":"MATRO · IMPORTERAT RECEPT"}</small><button onclick="document.getElementById('detail').close()">Stäng ×</button></div><div class="art" style="--bg:${r.bg||"var(--soft)"};border-radius:16px;margin-top:12px">${recipeImage(r)}</div><h2>${esc(r.name)}</h2>${r.id>0?`<small>${r.time} minuter · ${r.cat}</small>`:(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Öppna originalreceptet</a>`:"")}<div class="actions"><button onclick="fav(${id})">${state.fav.includes(id)?'♥ Sparat':'♡ Spara'}</button><button onclick="portions=Math.max(1,portions-1);show(${id},false)">−</button><button disabled>${portions} portioner</button><button onclick="portions=Math.min(${r.id>0?20:100},portions+1);show(${id},false)">+</button></div><h2>Ingredienser</h2>${r.ingredients.map(i=>`<div class="line"><label><input type="checkbox"> ${i[0]?esc(+(i[0]*portions/(r.servings||4)).toFixed(2)+" "+i[1])+" ":""}${esc(i[2])}</label></div>`).join('')}<button class="primary" style="margin-top:15px" onclick="addRecipe(${id},portions);this.textContent='✓ Tillagt'">Lägg i inköpslistan</button><h2>Gör så här</h2>${r.steps.map((s,i)=>`<p><b>${i+1}.</b> ${esc(s)}</p>`).join('')}<h2>Planera middag</h2><select onchange="plan(this.value,${id},portions);this.disabled=true"><option value="" disabled selected>Välj dag</option>${days.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select>`;if(!$('detail').open)$('detail').showModal()}
+function render(){ $('nav').innerHTML=['⌂|Upptäck','⌕|Sök','♡|Mina recept','▦|Veckomeny','☷|Inköpslista'].map((x,i)=>`<button class="${tab===i?'sel':''}" aria-current="${tab===i?'page':'false'}" onclick="go(${i})">${icon(i)}${x.split('|')[1]}</button>`).join('');let v=$('view');if(tab<2){v.innerHTML=`<h1>${tab?'Hitta ditt recept':'Vad ska vi äta?'}</h1><p class="muted">${tab?'Sök bland dina recept och hos ICA och Arla.':'God mat. Mindre vardagsstress.'}</p>${onlineSearchForm()}${tab===1?onlineSearchView():""}<h2>${tab?"Sparade och inbyggda recept":"Inspiration till middagen"}</h2><div class="chips">${['Alla','Snabblagat','Vegetariskt','Budget','Barnvänligt'].map(f=>`<button class="${filter===f?'active':''}" onclick="setFilter('${f}')">${f}</button>`).join('')}</div><div id="results"></div>`;results()}else if(tab===2){v.innerHTML=`<h1>Mina recept</h1>${cards(allRecipes().filter(r=>r.id<0||state.fav.includes(r.id)))}${importView()}`}else if(tab===3){v.innerHTML=`<h1>Veckomeny</h1><p class="muted">Välj recept och antal portioner. Inköpslistan uppdateras automatiskt.</p>${days.map(dayPanel).join("")}<button class="primary" onclick="go(4)">Visa inköpslistan</button>`}else{v.innerHTML=`<h1>Inköpslista</h1><div class="panel"><form class="actions" onsubmit="addManual(event)"><input id="manual" required placeholder="Lägg till vara" style="flex:1;min-width:0"><button class="primary">+</button></form>${state.list.map((l,i)=>`<div class="line"><label class="${l.done?'checked':''}"><input type="checkbox" ${l.done?'checked':''} onchange="state.list[${i}].done=this.checked;save();render()"> ${l.qty?esc(+l.qty.toFixed(2)+' '+l.unit+' '):''}${esc(l.name)}</label><button aria-label="Ta bort" onclick="state.list.splice(${i},1);save();render()">×</button></div>`).join('')||'<p class="muted">Listan är tom.</p>'}</div><button onclick="state.list=state.list.filter(l=>!l.done);save();render()">Ta bort avbockade</button>`}}
+function show(id,reset=true){let r=findRecipe(id);if(reset)portions=r.servings||4;$('detail').innerHTML=`<div class="top"><small>${r.id>0?"MATRO · EGET EXEMPELRECEPT":"MATRO · IMPORTERAT RECEPT"}</small><button onclick="document.getElementById('detail').close()">Stäng ×</button></div><div class="art" style="--bg:${r.bg||"var(--soft)"};border-radius:16px;margin-top:12px">${recipeImage(r)}</div><h2>${esc(r.name)}</h2>${r.id>0?`<small>${r.time} minuter · ${r.cat}</small>`:(r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Öppna originalreceptet</a>`:"")}<div class="actions"><button onclick="fav(${id})">${state.fav.includes(id)?'♥ Sparat':'♡ Spara'}</button><button onclick="portions=Math.max(1,portions-1);show(${id},false)">−</button><button disabled>${portions} portioner</button><button onclick="portions=Math.min(${r.id>0?20:100},portions+1);show(${id},false)">+</button></div><h2>Ingredienser</h2>${r.ingredients.map(i=>`<div class="line"><label><input type="checkbox"> ${i[0]?esc(+(i[0]*portions/(r.servings||4)).toFixed(2)+" "+i[1])+" ":""}${esc(i[2])}</label></div>`).join('')}<button class="primary" style="margin-top:15px" onclick="addRecipe(${id},portions);this.textContent='✓ Tillagt'">Lägg i inköpslistan</button><h2>Gör så här</h2><button id="wake-button" type="button" aria-pressed="false" onclick="toggleScreenWake()">Håll skärmen tänd</button><small id="wake-status" role="status"></small>${r.steps.map((s,i)=>`<p><b>${i+1}.</b> ${esc(s)}</p>`).join('')}<h2>Planera middag</h2><select onchange="plan(this.value,${id},portions);this.disabled=true"><option value="" disabled selected>Välj dag</option>${days.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select>`;if(!$('detail').open)$('detail').showModal();updateWakeButton()}
 function plannedMeal(day){
   const entry=state.plan[day];
   const recipe=findRecipe(Number(entry?.id??entry));
@@ -124,8 +124,8 @@ let onlineSearch = {query:'', results:[], message:'Sök för att visa recept fr�
 
 function onlineSearchForm(){
   return `
-    <form class="actions" onsubmit="searchOnline(event)">
-      <label class="online-query">Recept eller ingrediens<input name="query" type="search" required minlength="2" maxlength="100" value="${esc(query)}" oninput="query=this.value;results()" placeholder="Till exempel currykyckling"></label>
+    <form class="online-form" onsubmit="searchOnline(event)">
+      <label class="online-label" for="online-query">Sök recept i Matro, hos ICA och Arla</label><input id="online-query" class="online-query" name="query" type="search" required minlength="2" maxlength="100" value="${esc(query)}" placeholder="T.ex. currykyckling">
       <button class="primary">Sök</button>
     </form>`;
 }
@@ -138,20 +138,26 @@ function onlineSearchView(){
 }
 function onlineCards(){
   return `<div class="grid">${onlineSearch.results.map((recipe,index)=>`<article class="recipe online-card">
-    ${recipe.image?`<div class="art"><img src="${esc(recipe.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>`:''}
+    <div class="art"><span class="recipe-placeholder" aria-hidden="true">🍽</span>${recipe.image?`<img src="${esc(recipe.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</div>
     <div class="info"><b>${esc(recipe.title)}</b><small>${esc(recipe.source)}</small>
-    <button type="button" onclick="openSearchImport(${index})">Importera recept</button></div>
+    ${recipe.url?`<a href="${esc(recipe.url)}" target="_blank" rel="noopener noreferrer">Öppna originalrecept</a><button type="button" onclick="openSearchImport(${index},this)">Importera recept</button>`:""}</div>
   </article>`).join('')}</div>`;
 }
 async function searchOnline(event){
   event.preventDefault();
   const form=event.currentTarget;
   const term=form.elements.query.value.trim();
+  const fromHome=tab===0;
   query=term;
-  results();
   const request={query:term,results:[],message:term.length<2?'Skriv minst två tecken.':'Söker hos ICA och Arla…'};
   onlineSearch=request;
-  updateOnlineResults();
+  if(fromHome){
+    go(1);
+    $("online-query").focus();
+  }else{
+    results();
+    updateOnlineResults();
+  }
   if(term.length<2)return;
   try{
     const endpoint=new URL('search',recipeImportEndpoint);
@@ -159,7 +165,7 @@ async function searchOnline(event){
     const response=await fetch(endpoint,{signal:AbortSignal.timeout(12000)});
     const data=await response.json();
     if(!response.ok) throw new Error(data.error||'Sökningen gick inte att genomföra.');
-    request.results=data.results.map(recipe=>({...recipe,title:cleanRecipeText(recipe.title),image:safeRecipeImage(recipe.image)}));
+    request.results=data.results.map(recipe=>({...recipe,title:cleanRecipeText(recipe.title),image:safeRecipeImage(recipe.image),url:recipeSourceLink(recipe.url)}));
     const count=request.results.length;
     request.message=count?`${count} ${count===1?'träff':'träffar'} visas.`:'Inga recept hittades.';
     if(data.errors.length)request.message+=` ${data.errors.join(' och ')} gick inte att nå just nu.`;
@@ -174,103 +180,91 @@ function updateOnlineResults(){
   $('online-status').textContent=onlineSearch.message;
   $('online-results').innerHTML=onlineCards();
 }
-function closeSearchImport(){
-  const dialog=$('search-import');
-  dialog.close();
-  dialog.replaceChildren();
-}
-function openSearchImport(index){
-  const recipe=onlineSearch.results[index];
-  if(!recipe)return;
-  const dialog=$('search-import');
-  dialog.innerHTML=`<div class="top"><small>${esc(recipe.source)}</small><button type="button" onclick="closeSearchImport()">Stäng ×</button></div>${importView(true)}`;
-  dialog.showModal();
-  const form=dialog.querySelector('#import-form');
-  form.elements.url.value=recipe.url;
-  form.requestSubmit();
-}
 
-function importView(fromSearch=false){
+function openSearchImport(index,button){
+  const recipe=onlineSearch.results[index];
+  if(recipe)importFromUrl(recipe.url,button,$('online-status'),{image:recipe.image});
+}
+function importView(){
   return `<h2>Importera recept</h2><div class="panel" id="import-panel">
     <form id="import-form" onsubmit="loadRecipe(event)">
-      <label ${fromSearch?"hidden":""}>Receptlänk från ICA eller Arla<input name="url" type="url" placeholder="https://…" required></label>
+      <label>Receptlänk från ICA eller Arla<input name="url" type="url" placeholder="https://…" required></label>
       <button class="primary">Importera recept</button>
-      <p id="import-status" role="status" hidden></p>
     </form>
-    <form id="import-preview" onsubmit="importRecipe(event)" hidden>
-      <input name="url" type="hidden">
-      <input name="title" type="hidden"><input name="image" type="hidden"><strong id="import-title"></strong>
-      <label>Antal portioner eller bitar<input name="servings" type="number" min="1" max="100" required></label>
-      <label>Ingredienser, en per rad<textarea name="ingredients" required rows="5"></textarea></label>
-      <label>Gör så här<textarea name="steps" rows="4"></textarea></label>
-      <p id="import-error" role="alert" hidden></p>
-      <button class="primary">Spara recept</button>
-    </form>
-    ${!fromSearch&&state.links.length?legacyLinks():""}
+    <p id="import-status" role="status" hidden></p>
+    ${state.links.length?legacyLinks():""}
   </div>`;
 }
 function legacyLinks(){
-  return `<details><summary>Tidigare länkar att importera</summary>${state.links.map((link,index)=>`<div class="line"><span>${esc(link.name)}</span><button onclick="useSavedLink(${index})">Importera recept</button></div>`).join('')}</details>`;
+  return `<details><summary>Tidigare länkar att importera</summary>${state.links.map((link,index)=>`<div class="line"><span>${esc(link.name)}</span><button onclick="useSavedLink(${index},this)">Importera recept</button></div>`).join('')}</details>`;
 }
-function useSavedLink(index){
-  const form=$('import-form');
-  form.elements.url.value=state.links[index].url;
-  form.dataset.savedLink=String(index);
-  form.requestSubmit();
-  delete form.dataset.savedLink;
+function useSavedLink(index,button){
+  const savedLink=state.links[index];
+  if(savedLink)importFromUrl(savedLink.url,button,$('import-status'),{savedLink});
 }
 function cleanRecipeText(value){
-  const doc=new DOMParser().parseFromString(value.replace(/<br\s*\/?\s*>/gi,'\n'),'text/html');
-  return doc.body.textContent.trim();
+  const template=document.createElement('template');
+  template.innerHTML=value.replace(/<br\s*\/?\s*>/gi,'\n');
+  return template.content.textContent.trim();
 }
-async function loadRecipe(event){
+function loadRecipe(event){
   event.preventDefault();
   const form=event.currentTarget;
-  const source=form.elements.url.value.trim();
-  const savedLink=state.links[form.dataset.savedLink];
-  const panel=form.closest('#import-panel');
-  const status=panel.querySelector('#import-status');
-  const preview=panel.querySelector('#import-preview');
-  const button=form.querySelector('button');
-  const message=text=>{status.hidden=false;status.textContent=text};
-  preview.hidden=true;
-  panel.querySelector('#import-error').hidden=true;
-  if(!recipeImportEndpoint){
-    message('Receptimporten behöver aktiveras innan den kan hämta recept.');
-    return;
-  }
+  importFromUrl(form.elements.url.value.trim(),form.querySelector('button'),$('import-status'));
+}
+let importInProgress=false;
+async function importFromUrl(source,button,status,{image,savedLink}={}){
+  if(importInProgress)return;
+  const message=text=>{status.hidden=false;status.textContent=text;};
+  importInProgress=true;
   button.disabled=true;
-  form.elements.url.disabled=true;
-  message('Hämtar recept…');
+  message('Importerar recept…');
   try{
     const endpoint=new URL(recipeImportEndpoint);
     endpoint.searchParams.set('url',source);
     const response=await fetch(endpoint,{signal:AbortSignal.timeout(15000)});
     const data=await response.json();
     if(!response.ok){
-      message(data.error||'Receptet gick inte att hämta.');
+      message(data.error||'Receptet gick inte att importera.');
       return;
     }
-    preview.elements.url.value=data.url;
-    preview.elements.title.value=cleanRecipeText(data.name);
-    panel.querySelector('#import-title').textContent=preview.elements.title.value;
-    preview.elements.image.value=safeRecipeImage(data.image);
-    preview.savedLink=savedLink;
-    const servings=String(data.yield??'').match(/\b([1-9]\d{0,2})\b/);
-    preview.elements.servings.value=servings&&Number(servings[1])<=100?servings[1]:'';
-    preview.elements.ingredients.value=data.ingredients.map(cleanRecipeText).join('\n');
-    preview.elements.steps.value=data.steps.map(cleanRecipeText).join('\n');
-    if(!form.isConnected)return;
-    if(panel.closest("#search-import"))button.hidden=true;
-    preview.hidden=false;
-    message('Kontrollera receptet och spara.');
-    preview.elements.servings.focus();
+    const url=recipeSourceLink(data.url);
+    const name=cleanRecipeText(data.name);
+    const ingredients=data.ingredients.flatMap(line=>recipeLines(cleanRecipeText(line))).map(readIngredient);
+    if(!url||!name||!ingredients.length){
+      message('Receptet saknar uppgifter som behövs för att importeras.');
+      return;
+    }
+    const count=Number(String(data.yield??'').match(/\b([1-9]\d{0,2})\b/)?.[1]);
+    const existing=state.imports.find(recipe=>recipe.url===url);
+    const id=existing?.id??Math.min(0,...state.imports.map(recipe=>recipe.id))-1;
+    const recipe={
+      id,name,url,ingredients,
+      servings:count<=100?count:existing?.servings||4,
+      image:safeRecipeImage(data.image)||safeRecipeImage(image)||existing?.image||'',
+      steps:data.steps.flatMap(step=>recipeLines(cleanRecipeText(step)))
+    };
+    if(existing)state.imports[state.imports.indexOf(existing)]=recipe;
+    else state.imports.push(recipe);
+    state.links=state.links.filter(link=>link!==savedLink&&link.url!==url);
+    if(Object.values(state.plan).some(meal=>(meal?.id??meal)===id))syncWeekList();
+    save();
+    const stillHere=button.isConnected;
+    render();
+    if(stillHere)show(id);
   }catch{
-    message('Det gick inte att ansluta till receptimporten. Försök igen.');
+    message('Det gick inte att importera receptet. Försök igen.');
   }finally{
-    form.elements.url.disabled=false;
+    importInProgress=false;
     button.disabled=false;
   }
+}
+function recipeSourceLink(value){
+  try{
+    const url=new URL(value);
+    if(url.protocol==='https:'&&['ica.se','www.ica.se','arla.se','www.arla.se'].includes(url.hostname)&&!url.username&&!url.password)return url.href;
+  }catch{}
+  return '';
 }
 function recipeLines(text){
   return text.split(/\r?\n/).map(line=>line.trim().replace(/^[•–-]\s+/,'')).filter(Boolean);
@@ -288,38 +282,60 @@ function readIngredient(line){
   else amount=Number(quantity);
   return [amount,match[2]?.toLowerCase()||'',match[3]];
 }
-function importRecipe(event){
-  event.preventDefault();
-  const data=new FormData(event.currentTarget);
-  const name=data.get('title').trim();
-  const source=data.get('url').trim();
-  const ingredients=recipeLines(data.get('ingredients')).map(readIngredient);
-  const servings=Number(data.get('servings'));
-  let url='';
-  if(source){
-    try{
-      const parsed=new URL(source);
-      if(['http:','https:'].includes(parsed.protocol))url=parsed.href;
-    }catch{}
+
+let wakeSession=null;
+
+function updateWakeButton(){
+  const button=$('wake-button');
+  if(!button)return;
+  const active=Boolean(wakeSession?.lock&&!wakeSession.lock.released);
+  button.setAttribute('aria-pressed',String(active));
+  button.textContent=active?'Skärmen hålls tänd':'Håll skärmen tänd';
+}
+function stopScreenWake(){
+  const session=wakeSession;
+  wakeSession=null;
+  session?.lock?.release().catch(()=>{});
+  updateWakeButton();
+}
+async function requestScreenWake(session){
+  if(wakeSession!==session||session.pending||session.lock||document.hidden||!$('detail').open)return;
+  session.pending=true;
+  try{
+    const lock=await navigator.wakeLock.request('screen');
+    if(wakeSession!==session||!$('detail').open){
+      await lock.release();
+      return;
+    }
+    session.lock=lock;
+    lock.addEventListener('release',()=>{
+      if(wakeSession!==session)return;
+      session.lock=null;
+      updateWakeButton();
+    },{once:true});
+    $('wake-status').textContent='';
+    updateWakeButton();
+  }catch{
+    if(wakeSession===session){
+      stopScreenWake();
+      $('wake-status').textContent='Det gick inte att hålla skärmen tänd här.';
+    }
+  }finally{
+    session.pending=false;
   }
-  if(!name||!ingredients.length||(source&&!url)||!Number.isInteger(servings)||servings<1||servings>100){
-    const error=$('import-error');
-    error.hidden=false;
-    error.textContent='Ange receptnamn, 1–100 portioner, minst en ingrediens och en giltig webbadress om du vill lägga till en länk.';
+}
+function toggleScreenWake(){
+  if(wakeSession){stopScreenWake();return;}
+  if(!navigator.wakeLock){
+    $('wake-status').textContent='Webbläsaren kan inte hålla skärmen tänd.';
     return;
   }
-  const existing=state.imports.find(recipe=>recipe.url===url);
-  const id=existing?.id??Math.min(0,...state.imports.map(recipe=>recipe.id))-1;
-  const recipe={id,name,url,servings,ingredients,image:safeRecipeImage(data.get('image'))||existing?.image||'',steps:recipeLines(data.get('steps'))};
-  if(existing)state.imports[state.imports.indexOf(existing)]=recipe;
-  else state.imports.push(recipe);
-  const savedLink=event.currentTarget.savedLink;
-  state.links=state.links.filter(link=>link!==savedLink&&link.url!==url);
-  if(Object.values(state.plan).some(meal=>(meal?.id??meal)===id))syncWeekList();
-  save();
-  if(event.currentTarget.closest('#search-import'))closeSearchImport();
-  render();
-  show(id);
+  wakeSession={lock:null,pending:false};
+  requestScreenWake(wakeSession);
 }
+document.addEventListener('visibilitychange',()=>{
+  if(wakeSession&&!document.hidden)requestScreenWake(wakeSession);
+});
+$('detail').addEventListener('close',()=>{if(!$('detail').open)stopScreenWake();});
 
 setTheme(state.theme||'system');render();</script></html>
