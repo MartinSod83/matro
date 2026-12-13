@@ -8,7 +8,7 @@
 .photo-import{margin-top:16px}.photo-import form{display:grid;gap:10px}.photo-import form[hidden]{display:none}.photo-import label{display:grid;gap:4px;margin-bottom:8px}.photo-import input,.photo-import textarea{width:100%;min-width:0}.photo-import textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-radius:10px;padding:8px}.photo-import img{width:100%;max-height:430px;object-fit:contain;align-self:start;border-radius:10px}@media(min-width:650px){#photo-review:not([hidden]){grid-template-columns:1fr 1fr}}
 .photo-import .photo-remember{display:flex;align-items:center;gap:8px}.photo-import .photo-remember input{width:auto;margin:0}.recipe-settings{margin-top:24px}.recipe-settings .actions{gap:10px 16px}.delete-recipe{margin-top:12px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.saved-search{display:grid;gap:6px;margin:12px 0}.saved-search input{width:100%}.recipe-open{display:block;width:100%;padding:0;text-align:left;background:transparent;border-radius:0;color:var(--ink)}.recipe-open .info{display:block}.recipe-open .art{width:100%}.card-plan{position:absolute;top:8px;right:8px;width:40px;height:40px;padding:0;border-radius:50%;background:var(--accent);color:var(--on);font-size:25px;line-height:1}.day-options{display:grid;gap:8px}.day-options button{text-align:left}.day-options small{display:block}.week-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.week-grid .meal-day{margin:0}.meal-day h2,.shopping-group h2{margin:0 0 8px;font-size:1.13rem}.meal-day .recipe-open .art{aspect-ratio:1.65}.meal-day .meal-controls{display:flex;flex-wrap:wrap;justify-content:space-between}.meal-day .meal-controls button{padding:6px}.meal-day .meal-portions input{width:3.2rem}.shopping-group{margin-top:12px}.print-list{margin-top:10px}.photo-import{margin-top:0}nav button{min-width:0;padding-inline:1px}@media print{:root,html[data-theme=dark]{color-scheme:light;--ink:#000;--sub:#333;--surface:#fff;--page:#fff;--edge:#aaa}body{background:#fff;color:#000}main{padding:0;max-width:none}main>.top,nav,.screen-only,dialog,.sr-only{display:none!important}.shopping-group{break-inside:avoid;box-shadow:none}.shopping-group .line{padding-block:5px}}
 .recipe[hidden],#example-results[hidden],#saved-empty[hidden]{display:none!important}.card-favorite{position:absolute;top:8px;left:8px;width:40px;height:40px;padding:0;border-radius:50%;background:var(--surface);color:var(--ink);font-size:23px;line-height:1}.card-favorite[aria-pressed=true]{color:var(--on);background:var(--accent)}.shopping-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.shopping-actions button{margin:0;padding:8px 3px;line-height:1.2;font-size:clamp(.78rem,3.8vw,1rem);min-width:0}
-</style><main><div class="top"><div class="brand">matro<span style="color:#8c9e78">.</span></div><select class="theme" aria-label="Utseende" id="theme" onchange="setTheme(this.value)"><option value="system">System</option><option value="light">Ljust</option><option value="dark">Mörkt</option></select></div><div id="view"><h1>Vad ska vi äta?</h1><p>Matro behöver JavaScript för att fungera. Om detta meddelande ligger kvar, öppna filen i Safari eller Chrome istället för i förhandsvisningen.</p></div></main><nav id="nav"></nav><dialog id="detail"></dialog><dialog id="week-picker" aria-labelledby="week-picker-title"></dialog><div class="sr-only" id="plan-status" role="status"></div><script>
+.card-remove{font-size:26px}</style><main><div class="top"><div class="brand">matro<span style="color:#8c9e78">.</span></div><select class="theme" aria-label="Utseende" id="theme" onchange="setTheme(this.value)"><option value="system">System</option><option value="light">Ljust</option><option value="dark">Mörkt</option></select></div><div id="view"><h1>Vad ska vi äta?</h1><p>Matro behöver JavaScript för att fungera. Om detta meddelande ligger kvar, öppna filen i Safari eller Chrome istället för i förhandsvisningen.</p></div></main><nav id="nav"></nav><dialog id="detail"></dialog><dialog id="week-picker" aria-labelledby="week-picker-title"></dialog><div class="sr-only" id="plan-status" role="status"></div><script>
 window.addEventListener("error",function(e){document.getElementById("view").innerHTML="<h1>Matro kunde inte starta</h1><p></p>";document.querySelector("#view p").textContent=e.message;});
 const recipes=[
 {id:1,name:'Krämig citronpasta',emoji:'🍝',bg:'#e8dfbc',time:20,cat:'Vegetariskt',ingredients:[[300,'g','pasta'],[2,'dl','grädde'],[1,'st','citron'],[80,'g','parmesan']],steps:['Koka pastan enligt förpackningen.','Värm grädde med citronskal och lite citronsaft.','Vänd ner pasta och parmesan. Smaka av.']},
@@ -40,7 +40,7 @@ function cards(list){
 function recipeCardSummary(recipe){
   return recipe.id>0?`${recipe.time} min · ${recipe.cat}`:[recipe.time?`${recipe.time} min`:`${recipe.servings} portioner`,...recipeLabels(recipe)].join(' · ');
 }
-function recipeCard(recipe,canPlan=false){
+function recipeCard(recipe,canPlan=false,dayIndex=null){
   const summary=recipeCardSummary(recipe);
   return `<article class="recipe" ${canPlan?`data-saved-id="${recipe.id}"`:""}>
     <button class="recipe-open" type="button" onclick="show(${recipe.id})">
@@ -48,6 +48,7 @@ function recipeCard(recipe,canPlan=false){
       <span class="info"><b>${esc(recipe.name)}</b><small>${esc(summary)}</small></span>
     </button>
     ${canPlan?`<button class="card-favorite" type="button" aria-label="Favorit ${esc(recipe.name)}" aria-pressed="${state.fav.includes(recipe.id)}" onclick="toggleCardFavorite(${recipe.id},this)">${state.fav.includes(recipe.id)?"♥":"♡"}</button><button class="card-plan" type="button" aria-label="Planera ${esc(recipe.name)}" aria-haspopup="dialog" onclick="openWeekPicker(${recipe.id})">+</button>`:''}
+    ${dayIndex!==null?`<button class="card-plan card-remove" type="button" aria-label="Ta bort recept på ${days[dayIndex].toLocaleLowerCase('sv')}" onclick="plan(${dayIndex},null)">×</button>`:''}
   </article>`;
 }
 
@@ -94,11 +95,11 @@ function setFilter(value){
   savedResults();
 }
 function render(){
-  const labels=['Mina recept','Sök','Bildimport','Veckomeny','Inköpslista'];
-  $('nav').innerHTML=labels.map((label,i)=>`<button class="${tab===i?'sel':''}" aria-current="${tab===i?'page':'false'}" onclick="go(${i})">${icon(i)}${label}</button>`).join('');
+  const tabs=[[0,'Min kokbok'],[3,'Veckomeny'],[4,'Inköpslista'],[1,'Sök'],[2,'Bildimport']];
+  $('nav').innerHTML=tabs.map(([i,label])=>`<button class="${tab===i?'sel':''}" aria-current="${tab===i?'page':'false'}" onclick="go(${i})">${icon(i)}${label}</button>`).join('');
   const view=$('view');
   if(tab===0){
-    view.innerHTML=`<h1>Mina recept</h1>
+    view.innerHTML=`<h1>Min kokbok</h1>
       <label class="saved-search">Sök bland sparade recept<input type="search" value="${esc(savedQuery)}" oninput="savedQuery=this.value;savedResults()" placeholder="Recept eller ingrediens"></label>
       <div class="chips">${['Alla','Favoriter',...discoveryCategories].map(category=>`<button aria-pressed="${filter===category}" class="${filter===category?'active':''}" onclick="setFilter('${category}')">${category}</button>`).join('')}</div>
       <div id="saved-results">${state.imports.length?cards(state.imports):""}<p id="saved-empty" class="muted" hidden>Inga sparade recept hittades.</p><section id="example-results"><h2>Matros exempelrecept</h2>${cards(recipes)}</section></div>`;
@@ -108,7 +109,7 @@ function render(){
   }else if(tab===2){
     view.innerHTML=`<h1>Importera från bild</h1>${photoImportView()}`;
   }else if(tab===3){
-    view.innerHTML=`<h1>Veckomeny</h1><p class="muted">Planera en middag med plustecknet på ett receptkort under Mina recept.</p>
+    view.innerHTML=`<h1>Veckomeny</h1><p class="muted">Planera en middag med plustecknet på ett receptkort under Min kokbok.</p>
       <div class="week-grid">${days.map(dayPanel).join('')}</div>
       <div class="actions"><button class="primary" onclick="addWeekToShoppingList()">Lägg i inköpslista</button><button onclick="clearWeeklyPlan()" ${Object.keys(state.plan).length?'':'disabled'}>Rensa veckomeny</button></div>`;
   }else{
@@ -119,7 +120,7 @@ function openWeekPicker(id){
   const recipe=findRecipe(id);
   if(!recipe)return;
   const picker=$('week-picker');
-  picker.innerHTML=`<div class="top"><h2 id="week-picker-title">Planera middag</h2><button type="button" onclick="this.closest('dialog').close()">Stäng ×</button></div>
+  picker.innerHTML=`<div class="top"><h2 id="week-picker-title">Planera veckomeny</h2><button type="button" onclick="this.closest('dialog').close()">Stäng ×</button></div>
     <p>${esc(recipe.name)}</p><div class="day-options">${days.map((day,index)=>{
       const meal=plannedMeal(index);
       return `<button type="button" onclick="choosePlanDay(${index},${id})">${day}${meal?`<small>${meal.recipe.id===id?'Redan planerad':`Ersätt ${esc(meal.recipe.name)}`}</small>`:''}</button>`;
@@ -150,10 +151,9 @@ function plannedMeal(day){
 function dayPanel(day,index){
   const meal=plannedMeal(index);
   return `<section class="panel meal-day"><h2>${day}</h2>
-    ${meal?`${recipeCard(meal.recipe)}
+    ${meal?`${recipeCard(meal.recipe,false,index)}
       <div class="meal-controls">
         <label class="meal-portions"><span>Portioner</span><input aria-label="Portioner på ${day.toLowerCase()}" type="number" min="1" max="100" value="${meal.portions}" onchange="changeMealPortions(${index},this)"></label>
-        <button type="button" aria-label="Ta bort recept på ${day.toLowerCase()}" onclick="plan(${index},null)">Ta bort</button>
       </div>`:'<p class="muted">Ingen middag planerad.</p>'}
   </section>`;
 }
@@ -224,7 +224,7 @@ function addRecipe(id,servings){
 }
 
 const shoppingGroups=[
-  ['Frukt och grönt',/potatis|morot|lök|tomat|gurka|sallad|äpple|päron|banan|citron|lime|apelsin|paprika|avokado|svamp|broccoli|spenat|zucchini|kål|selleri|dill|persilja|basilika|ingefära|koriander|bär/],
+  ['Frukt och grönt',/potatis|morot|lök|tomat|gurka|sallad|äpple|päron|banan|citron|lime|apelsin|paprika|avokado|svamp|broccoli|spenat|zucchini|kål|selleri|dill|persilja|basilika|ingefära|koriander|bär|rödbet|palsternack|aubergine|squash|sparris|sockerärt|fänkål|mango|ananas|melon|kiwi|chili/],
   ['Kött, fisk och fågel',/kyckling|kalkon|kött|bacon|skinka|korv|högrev|nötfärs|fläsk|lax|torsk|sej|räkor|fisk|krabba/],
   ['Mejeri och ägg',/mjölk|grädde|smör|yoghurt|ost|parmesan|halloumi|crème fraiche|kvarg|ägg/],
   ['Bröd och knäckebröd',/bröd|fralla|baguette|tortilla|pita/],
@@ -244,7 +244,12 @@ function shoppingCategory(name){
   if(/\b(?:creme\s*fraiche|graddfil|yoghurt|kvarg|keso|ricotta|mascarpone|halloumi|fetaost|parmesan|mozzarella|cream cheese)\b/.test(base)
     ||/^(?:(?:visp|matlagnings|mellan|latt|standard|film|sur|turkisk |grekisk )*)(?:agg|gradde|mjolk|smor|ost|yoghurt)\b/.test(base)
     ||/\b(?:[a-z]*ost|[a-z]*mjolk|[a-z]*gradde)\b/.test(base))return 'Mejeri och ägg';
-  if(/hamburgerbrod|tortillabrod|knackebrod/.test(base))return 'Bröd och knäckebröd';
+  if(/hamburgerbrod|tortillabrod|knackebrod|pitabrod|brodsmul|kruton/.test(base))return /brodsmul|kruton/.test(base)?'Skafferi':'Bröd och knäckebröd';
+  if(/\b(?:kikartor|pasta|nudlar|ris|couscous|bulgur|quinoa|havregryn|strokor|strobrod|mjol|notter|mandlar|sesamfron|pumpafron|tacokrydda|sambal oelek|soja|fisksas|ostersas|balsamico|oliver|kapris|senap)\b/.test(base)
+    ||/\b(?:krossade|passerade|hela skalade) tomater\b/.test(base)
+    ||/\b(?:tomat|chili|paprika|vitlok|ingefara)(?:pure|pulver)\b/.test(base))return 'Skafferi';
+  if(/\b(?:tofu|tempeh|quorn|vegofars|sojafars|vegetarisk fars)\b/.test(base))return 'Vegetariskt protein';
+  if(/kyckling|kalkon|notfars|blandfars|hogs?rev|flask|bacon|skinka|salami|chorizo|korv|kotlett|entrecote|oxfile|lax|torsk|kolja|makrill|tonfisk|rakor|kottbull|fiskfile/.test(base))return 'Kött, fisk och fågel';
   return shoppingGroups.find(([,pattern])=>pattern.test(name.toLocaleLowerCase('sv').split(/\s+(?:med|smaksatt med)\s+|[,;]/,1)[0]))[0];
 }
 
@@ -260,51 +265,17 @@ function shoppingView(){
     if(!groups.has(category))groups.set(category,[]);
     groups.get(category).push(shoppingItem(item,index));
   });
-  const order=[...shoppingGroups.slice(0,-1).map(([name])=>name),'Frysvaror','Övrigt'];
+  const order=[...shoppingGroups.slice(0,-1).map(([name])=>name),'Vegetariskt protein','Frysvaror','Övrigt'];
   const sections=order.map(name=>groups.has(name)?`<section class="panel shopping-group"><h2>${name}</h2>${groups.get(name).join('')}</section>`:'').join('');
   const pantry=groups.get('Att ha hemma');
   return `<div id="shopping-page"><h1>Inköpslista</h1>
     <form class="actions screen-only" onsubmit="addManual(event)"><input id="manual" required placeholder="Lägg till vara" aria-label="Lägg till vara" style="flex:1;min-width:0"><button class="primary" aria-label="Lägg till">+</button></form>
     ${sections}${state.list.length?'':'<p class="muted">Listan är tom.</p>'}
     <section class="panel shopping-group"><h2>Att ha hemma</h2>${pantry?pantry.join(''):'<p class="muted">Kontrollera basvaror som salt, peppar och olja.</p>'}</section>
-    <div class="shopping-actions screen-only"><button onclick="state.list=state.list.filter(item=>!item.done);save();render()">Ta bort avbockade</button><button class="clear-list" onclick="clearShoppingList()" ${state.list.length?'':'disabled'}>Töm inköpslista</button><button class="print-list" type="button" onclick="printShoppingList()">Skriv ut</button></div>
+    <div class="shopping-actions screen-only"><button onclick="state.list=state.list.filter(item=>!item.done);save();render()">Ta bort avbockade</button><button class="clear-list" onclick="clearShoppingList()" ${state.list.length?'':'disabled'}>Töm inköpslista</button><button class="print-list" type="button" onclick="window.print()">Skriv ut</button></div>
   </div>`;
 }
 
-
-function printShoppingList(){
-  const source=$('shopping-page');
-  const printWindow=window.open('','_blank');
-  if(!printWindow){window.print();return;}
-  printWindow.opener=null;
-  const document=printWindow.document;
-  document.title='Matro – Inköpslista';
-  document.documentElement.lang='sv';
-  const viewport=document.createElement('meta');
-  viewport.name='viewport';
-  viewport.content='width=device-width, initial-scale=1';
-  document.head.append(viewport);
-  const css=document.createElement('style');
-  css.textContent='body{margin:24px auto;padding:0 16px;max-width:680px;color:#18241d;background:#fff;font:16px system-ui,sans-serif}h2{font-size:1.12rem;margin:16px 0 6px}.line{padding:3px 0}.shopping-item{display:flex;align-items:center;gap:8px}.checked span{text-decoration:line-through}button{font:inherit;padding:8px 14px}small{display:block;margin:8px 0}@media print{body{margin:0;padding:0;max-width:none;color:#000}.print-controls{display:none}.shopping-group{break-inside:avoid}}';
-  document.head.append(css);
-  const copy=document.importNode(source,true);
-  copy.querySelectorAll('.screen-only').forEach(element=>element.remove());
-  copy.querySelectorAll('input').forEach(box=>{
-    box.removeAttribute('onchange');
-    box.setAttribute('disabled','');
-  });
-  const controls=document.createElement('div');
-  controls.className='print-controls';
-  const button=document.createElement('button');
-  button.textContent='Skriv ut';
-  button.addEventListener('click',()=>printWindow.print());
-  const hint=document.createElement('small');
-  hint.textContent='Om utskriftsdialogen inte öppnas på iPhone, använd Dela och välj Skriv ut.';
-  controls.append(button,hint);
-  document.body.append(controls,copy);
-  printWindow.focus();
-  printWindow.setTimeout(()=>printWindow.print(),200);
-}
 
 function addManual(e){e.preventDefault();let n=$('manual').value.trim();if(n)state.list.push({name:n,manualEntry:true,done:false});save();render()}
 function safeRecipeImage(value){
@@ -320,7 +291,7 @@ const discoveryCategories=['Snabblagat','Vegetariskt','Budget','Barnvänligt'];
 function importedRecipeControls(recipe){
   const selected=recipeLabels(recipe);
   return `<section class="recipe-settings">
-    <h2>Kategorier i Mina recept</h2>
+    <h2>Kategorier i Min kokbok</h2>
     <div class="actions">${discoveryCategories.map(category=>`<label class="shopping-item"><input type="checkbox" ${selected.includes(category)?'checked':''} onchange="setRecipeCategory(${recipe.id},'${category}',this.checked)"><span>${category}</span></label>`).join('')}</div>
     <button type="button" class="delete-recipe" onclick="deleteImportedRecipe(${recipe.id})">Ta bort recept</button>
   </section>`;
@@ -339,8 +310,8 @@ function deleteImportedRecipe(id){
   if(!recipe)return;
   const plannedDays=days.flatMap((_,index)=>plannedMeal(index)?.recipe.id===id?[index]:[]);
   const confirmation=plannedDays.length
-    ?'Ta bort receptet från Mina recept och veckomenyn? Veckans ingredienser räknas om.'
-    :'Ta bort receptet från Mina recept?';
+    ?'Ta bort receptet från Min kokbok och veckomenyn? Veckans ingredienser räknas om.'
+    :'Ta bort receptet från Min kokbok?';
   if(!confirm(confirmation))return;
   state.imports=state.imports.filter(item=>item.id!==id);
   state.fav=state.fav.filter(item=>item!==id);
@@ -439,18 +410,18 @@ function validRecipeTime(value){
   return Number.isInteger(value)&&value>0?value:null;
 }
 
-let onlineSearch = {query:'', results:[], message:'Sök för att visa recept från ICA och Arla.'};
+let onlineSearch = {query:'', results:[], message:'Sök för att visa recept från Arla.'};
 
 function onlineSearchForm(){
   return `
     <form class="online-form" onsubmit="searchOnline(event)">
-      <label class="online-label" for="online-query">Sök hos ICA och Arla</label><input id="online-query" class="online-query" name="query" type="search" required minlength="2" maxlength="100" value="${esc(onlineSearch.query)}" placeholder="T.ex. currykyckling">
+      <label class="online-label" for="online-query">Sök hos Arla</label><input id="online-query" class="online-query" name="query" type="search" required minlength="2" maxlength="100" value="${esc(onlineSearch.query)}" placeholder="T.ex. currykyckling">
       <button class="primary">Sök</button>
     </form>`;
 }
 function onlineSearchView(){
   return `<section aria-labelledby="online-title">
-    <h2 id="online-title">Träffar från ICA och Arla</h2>
+    <h2 id="online-title">Träffar från Arla</h2>
     <p id="online-status" class="muted" role="status">${esc(onlineSearch.message)}</p>
     <div id="online-results">${onlineCards()}</div>
   </section>`;
@@ -466,7 +437,7 @@ async function searchOnline(event){
   event.preventDefault();
   const form=event.currentTarget;
   const term=form.elements.query.value.trim();
-  const request={query:term,results:[],message:term.length<2?'Skriv minst två tecken.':'Söker hos ICA och Arla…'};
+  const request={query:term,results:[],message:term.length<2?'Skriv minst två tecken.':'Söker hos Arla…'};
   onlineSearch=request;
   updateOnlineResults();
   if(term.length<2)return;
@@ -476,10 +447,9 @@ async function searchOnline(event){
     const response=await fetch(endpoint,{signal:AbortSignal.timeout(12000)});
     const data=await response.json();
     if(!response.ok) throw new Error(data.error||'Sökningen gick inte att genomföra.');
-    request.results=data.results.map(recipe=>({...recipe,title:cleanRecipeText(recipe.title),image:safeRecipeImage(recipe.image),url:recipeSourceLink(recipe.url)}));
+    request.results=data.results.filter(recipe=>recipe.source==="Arla"&&/^https:\/\/(?:www\.)?arla\.se\//i.test(recipe.url)).map(recipe=>({...recipe,title:cleanRecipeText(recipe.title),image:safeRecipeImage(recipe.image),url:recipeSourceLink(recipe.url)}));
     const count=request.results.length;
     request.message=count?`${count} ${count===1?'träff':'träffar'} visas.`:'Inga recept hittades.';
-    if(data.errors.length)request.message+=` ${data.errors.join(' och ')} gick inte att nå just nu.`;
   }catch(error){
     request.message=error instanceof SyntaxError||error.name==='TimeoutError'||error instanceof TypeError
       ?'Sökningen är inte tillgänglig just nu. Försök igen.':error.message;
