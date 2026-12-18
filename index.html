@@ -10,7 +10,7 @@
 .recipe[hidden],#example-results[hidden],#saved-empty[hidden]{display:none!important}.card-favorite{position:absolute;top:8px;left:8px;width:40px;height:40px;padding:0;border-radius:50%;background:var(--surface);color:var(--ink);font-size:23px;line-height:1}.card-favorite[aria-pressed=true]{color:var(--on);background:var(--accent)}.shopping-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.shopping-actions button{margin:0;padding:8px 3px;line-height:1.2;font-size:clamp(.78rem,3.8vw,1rem);min-width:0}
 .card-remove{font-size:26px}.shopping-actions .print-list{margin:0;padding:8px 3px;border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:clamp(.78rem,3.8vw,1rem);line-height:1.2;text-decoration:none;display:grid;place-items:center}.shopping-preview main>.top,.shopping-preview nav{display:none}.shopping-preview main{padding-bottom:24px}.shopping-preview .shopping-group .line{justify-content:flex-start}.shopping-preview a{color:inherit}@media print{.shopping-preview main{padding:0}}
 .source-form,.source-form label{display:grid;gap:7px}.source-form{gap:12px}.source-form details label{margin:8px 0}.source-form textarea{width:100%;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:8px}.source-form summary{cursor:pointer}
-</style><main><div class="top"><div class="brand">matro<span style="color:#8c9e78">.</span></div><select class="theme" aria-label="Utseende" id="theme" onchange="setTheme(this.value)"><option value="system">System</option><option value="light">Ljust</option><option value="dark">Mörkt</option></select></div><div id="view"><h1>Vad ska vi äta?</h1><p>Matro behöver JavaScript för att fungera. Om detta meddelande ligger kvar, öppna filen i Safari eller Chrome istället för i förhandsvisningen.</p></div></main><nav id="nav"></nav><dialog id="detail"></dialog><dialog id="week-picker" aria-labelledby="week-picker-title"></dialog><div class="sr-only" id="plan-status" role="status"></div><script>
+.bookmark-setup{margin:12px 0}.bookmark-setup li{margin:6px 0}.bookmark-setup textarea{display:block;width:100%;margin-top:8px}.bookmark-setup summary{cursor:pointer}</style><main><div class="top"><div class="brand">matro<span style="color:#8c9e78">.</span></div><select class="theme" aria-label="Utseende" id="theme" onchange="setTheme(this.value)"><option value="system">System</option><option value="light">Ljust</option><option value="dark">Mörkt</option></select></div><div id="view"><h1>Vad ska vi äta?</h1><p>Matro behöver JavaScript för att fungera. Om detta meddelande ligger kvar, öppna filen i Safari eller Chrome istället för i förhandsvisningen.</p></div></main><nav id="nav"></nav><dialog id="detail"></dialog><dialog id="week-picker" aria-labelledby="week-picker-title"></dialog><div class="sr-only" id="plan-status" role="status"></div><script>
 window.addEventListener("error",function(e){document.getElementById("view").innerHTML="<h1>Matro kunde inte starta</h1><p></p>";document.querySelector("#view p").textContent=e.message;});
 const recipes=[
 {id:1,name:'Krämig citronpasta',emoji:'🍝',bg:'#e8dfbc',time:20,cat:'Vegetariskt',ingredients:[[300,'g','pasta'],[2,'dl','grädde'],[1,'st','citron'],[80,'g','parmesan']],steps:['Koka pastan enligt förpackningen.','Värm grädde med citronskal och lite citronsaft.','Vänd ner pasta och parmesan. Smaka av.']},
@@ -419,6 +419,93 @@ function validRecipeTime(value){
 }
 
 
+
+function collectRecipeFromPage(destination){
+  function findRecipe(data){
+    if(Array.isArray(data)){
+      for(const entry of data){const recipe=findRecipe(entry);if(recipe)return recipe;}
+      return null;
+    }
+    if(!data||typeof data!=='object')return null;
+    if([data['@type']].flat().some(type=>/(^|[\/#:])Recipe$/.test(type))&&Array.isArray(data.recipeIngredient))return data;
+    return findRecipe(data['@graph'])||findRecipe(data.mainEntity);
+  }
+  function steps(data){
+    if(Array.isArray(data))return data.flatMap(steps);
+    if(typeof data==='string')return data.split(/\r?\n/);
+    if(!data||typeof data!=='object')return [];
+    return steps(data.itemListElement||data.text||data.item);
+  }
+  function lines(values){
+    const text=document.createElement('template');
+    return values.filter(value=>typeof value==='string').slice(0,80).map(value=>{
+      text.innerHTML=value;
+      return text.content.textContent.trim().slice(0,700);
+    }).filter(Boolean);
+  }
+  for(const block of document.querySelectorAll('script[type="application/ld+json"]')){
+    let recipe;
+    try{recipe=findRecipe(JSON.parse(block.textContent));}catch{continue;}
+    if(!recipe)continue;
+    const [name]=lines([recipe.name]);
+    const ingredients=lines(recipe.recipeIngredient);
+    if(!name||!ingredients.length)continue;
+    const source=new URL(location.href);
+    source.hash='';
+    const yieldText=[recipe.recipeYield].flat().find(value=>/\d/.test(String(value)));
+    const portions=Number(String(yieldText??'').match(/\d+/)?.[0]);
+    const payload=encodeURIComponent(JSON.stringify({url:source.href,name,ingredients,steps:lines(steps(recipe.recipeInstructions)),portions}));
+    if(payload.length>75000){alert('Receptet är för långt för att överföra med bokmärket.');return;}
+    location.assign(destination+'#spara-recept='+payload);
+    return;
+  }
+  alert('Matro hittade inga läsbara receptuppgifter på sidan. Öppna sidan för ett enskilt recept och prova igen.');
+}
+function recipeBookmarkCode(){
+  const url=new URL(location.href);
+  url.hash='';
+  url.search='';
+  return 'javascript:'+encodeURIComponent('('+collectRecipeFromPage.toString()+')('+JSON.stringify(url.href)+')');
+}
+async function copyRecipeBookmark(){
+  const field=$('recipe-bookmark-code');
+  field.value=recipeBookmarkCode();
+  try{
+    await navigator.clipboard.writeText(field.value);
+    $('bookmark-status').textContent='Kopierat. Klistra in koden som adress för bokmärket i Safari.';
+  }catch{
+    field.focus();
+    field.select();
+    $('bookmark-status').textContent='Kopiera den markerade koden och använd den som bokmärkets adress.';
+  }
+}
+function acceptPageRecipe(){
+  const prefix='#spara-recept=';
+  if(!location.hash.startsWith(prefix))return false;
+  const fragment=location.hash.slice(prefix.length);
+  history.replaceState(null,'',location.pathname+location.search);
+  go(1);
+  const form=document.querySelector('.source-form');
+  try{
+    const draft=JSON.parse(decodeURIComponent(fragment));
+    const url=recipeSourceLink(draft.url);
+    if(!url||typeof draft.name!=='string'||!Array.isArray(draft.ingredients)||!draft.ingredients.some(item=>typeof item==='string'&&item.trim()))throw Error();
+    form.elements.url.value=url;
+    form.elements.title.value=draft.name.slice(0,200);
+    form.elements.ingredients.value=draft.ingredients.filter(item=>typeof item==='string').slice(0,80).join('\n');
+    form.elements.steps.value=Array.isArray(draft.steps)?draft.steps.filter(item=>typeof item==='string').slice(0,80).join('\n'):'';
+    form.elements.servings.value=Number.isInteger(draft.portions)&&draft.portions>0&&draft.portions<=100?draft.portions:4;
+    form.querySelector('details').open=true;
+    $('source-status').hidden=false;
+    $('source-status').textContent='Receptet är hämtat från originalsidan. Tryck på Spara i Matro för att lägga det i kokboken.';
+    form.querySelector('button').focus();
+  }catch{
+    $('source-status').hidden=false;
+    $('source-status').textContent='Receptuppgifterna kunde inte läsas. Öppna originalsidan och prova bokmärket igen.';
+  }
+  return true;
+}
+
 function webSearchView(){
   return `<h1>Sök recept</h1>
     <form class="online-form" action="https://www.google.com/search" method="get" target="_blank" rel="noopener" onsubmit="return openRecipeSearch(event)">
@@ -426,6 +513,12 @@ function webSearchView(){
       <input id="web-query" class="online-query" type="search" name="q" required maxlength="100" placeholder="T.ex. currykyckling">
       <button class="primary">Sök på webben</button>
     </form>
+<details class="panel bookmark-setup"><summary>Installera bokmärket Spara i Matro</summary>
+      <ol><li>Lägg till ett vanligt bokmärke i Safari och döp det till Spara i Matro.</li><li>Kopiera koden nedan. Redigera bokmärket och ersätt dess webbadress med koden.</li><li>Öppna ett recept i Safari och välj bokmärket Spara i Matro.</li></ol>
+      <button type="button" onclick="copyRecipeBookmark()">Kopiera bokmärkeskod</button>
+      <textarea id="recipe-bookmark-code" readonly rows="2" aria-label="Bokmärkeskod">${esc(recipeBookmarkCode())}</textarea>
+      <p class="muted" id="bookmark-status" role="status"></p>
+    </details>
     <h2>Spara i Min kokbok</h2>
     <form class="panel source-form" onsubmit="saveRecipeLink(event)">
       <label>Länk till receptet<input name="url" type="url" required placeholder="https://…"></label>
@@ -436,7 +529,7 @@ function webSearchView(){
         <label>Ingredienser, en per rad<textarea name="ingredients" rows="5"></textarea></label>
         <label>Tillagning, ett steg per rad<textarea name="steps" rows="4"></textarea></label>
       </details>
-      <button class="primary">Spara recept</button>
+      <button class="primary">Spara i Matro</button>
       <p class="muted" role="status" id="source-status" hidden></p>
     </form>`;
 }
@@ -685,5 +778,5 @@ document.addEventListener('visibilitychange',()=>{
 });
 $('detail').addEventListener('close',()=>{if(!$('detail').open)stopScreenWake();});
 
-if(!showShoppingPreview()){setTheme(state.theme||'system');render();}
-window.addEventListener('hashchange',()=>{if(!showShoppingPreview()&&document.body.classList.contains('shopping-preview'))location.reload();});</script></html>
+if(!showShoppingPreview()){setTheme(state.theme||'system');render();acceptPageRecipe();}
+window.addEventListener('hashchange',()=>{if(!acceptPageRecipe()&&!showShoppingPreview()&&document.body.classList.contains('shopping-preview'))location.reload();});</script></html>
