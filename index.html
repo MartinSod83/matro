@@ -715,7 +715,7 @@ function acceptPageRecipe(){
 
 function webSearchView(){
   return `<h1>Sök recept</h1>
-    <form class="online-form" action="https://www.google.com/search" method="get" target="_blank" rel="noopener" onsubmit="return openRecipeSearch(event)">
+    <form class="online-form" action="https://www.google.com/search" method="get" target="_self" onsubmit="return openRecipeSearch(event)">
       <label class="online-label" for="web-query">Vad vill du laga?</label>
       <input id="web-query" class="online-query" type="search" name="q" required maxlength="100" placeholder="T.ex. currykyckling">
       <button class="primary">Sök på webben</button>
