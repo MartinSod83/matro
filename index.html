@@ -749,9 +749,12 @@ function updateRecipeSearchLink(){
     link.setAttribute('aria-disabled','true');
     return;
   }
-  const url=new URL('https://duckduckgo.com/');
+  const url=new URL('https://www.google.com/search');
   url.searchParams.set('q',term+' recept');
-  link.href=url.href;
+  const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||
+    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  link.href=appleMobile?'x-safari-'+url.href:url.href;
+  link.textContent=appleMobile?'Sök i Safari':'Sök på webben';
   link.removeAttribute('aria-disabled');
 }
 function openRecipeSearch(event){
