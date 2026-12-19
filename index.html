@@ -10,7 +10,8 @@
 .recipe[hidden],#example-results[hidden],#saved-empty[hidden]{display:none!important}.card-favorite{position:absolute;top:8px;left:8px;width:40px;height:40px;padding:0;border-radius:50%;background:var(--surface);color:var(--ink);font-size:23px;line-height:1}.card-favorite[aria-pressed=true]{color:var(--on);background:var(--accent)}.shopping-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.shopping-actions button{margin:0;padding:8px 3px;line-height:1.2;font-size:clamp(.78rem,3.8vw,1rem);min-width:0}
 .card-remove{font-size:26px}.shopping-actions .print-list{margin:0;padding:8px 3px;border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:clamp(.78rem,3.8vw,1rem);line-height:1.2;text-decoration:none;display:grid;place-items:center}.shopping-preview main>.top,.shopping-preview nav{display:none}.shopping-preview main{padding-bottom:24px}.shopping-preview .shopping-group .line{justify-content:flex-start}.shopping-preview a{color:inherit}@media print{.shopping-preview main{padding:0}}
 .source-form,.source-form label{display:grid;gap:7px}.source-form{gap:12px}.source-form details label{margin:8px 0}.source-form textarea{width:100%;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:8px}.source-form summary{cursor:pointer}
-.bookmark-setup{margin:12px 0}.bookmark-setup li{margin:6px 0}.bookmark-setup textarea{display:block;width:100%;margin-top:8px}.bookmark-setup summary{cursor:pointer}</style><main><div class="top"><div class="brand">matro<span style="color:#8c9e78">.</span></div><select class="theme" aria-label="Utseende" id="theme" onchange="setTheme(this.value)"><option value="system">System</option><option value="light">Ljust</option><option value="dark">Mörkt</option></select></div><div id="view"><h1>Vad ska vi äta?</h1><p>Matro behöver JavaScript för att fungera. Om detta meddelande ligger kvar, öppna filen i Safari eller Chrome istället för i förhandsvisningen.</p></div></main><nav id="nav"></nav><dialog id="detail"></dialog><dialog id="week-picker" aria-labelledby="week-picker-title"></dialog><div class="sr-only" id="plan-status" role="status"></div><script>
+.bookmark-setup{margin:12px 0}.bookmark-setup li{margin:6px 0}.bookmark-setup textarea{display:block;width:100%;margin-top:8px}.bookmark-setup summary{cursor:pointer}#detail{width:min(96vw,760px);max-width:96vw;max-height:calc(100dvh - 20px);margin:auto}#detail::backdrop{background:rgba(15,24,17,.77)}.detail-tools{display:flex;gap:6px;flex-shrink:0}.detail-tools button{padding:7px}.detail-tools input[hidden],#recipe-photo-status:empty{display:none}.week-grid .meal-day{display:flex;flex-direction:column}.week-grid .meal-controls{margin-top:auto;padding-top:8px}.week-grid .meal-day h2{flex:none}
+</style><main><div class="top"><div class="brand">matro<span style="color:#8c9e78">.</span></div><select class="theme" aria-label="Utseende" id="theme" onchange="setTheme(this.value)"><option value="system">System</option><option value="light">Ljust</option><option value="dark">Mörkt</option></select></div><div id="view"><h1>Vad ska vi äta?</h1><p>Matro behöver JavaScript för att fungera. Om detta meddelande ligger kvar, öppna filen i Safari eller Chrome istället för i förhandsvisningen.</p></div></main><nav id="nav"></nav><dialog id="detail"></dialog><dialog id="week-picker" aria-labelledby="week-picker-title"></dialog><div class="sr-only" id="plan-status" role="status"></div><script>
 window.addEventListener("error",function(e){document.getElementById("view").innerHTML="<h1>Matro kunde inte starta</h1><p></p>";document.querySelector("#view p").textContent=e.message;});
 const recipes=[
 {id:1,name:'Krämig citronpasta',emoji:'🍝',bg:'#e8dfbc',time:20,cat:'Vegetariskt',ingredients:[[300,'g','pasta'],[2,'dl','grädde'],[1,'st','citron'],[80,'g','parmesan']],steps:['Koka pastan enligt förpackningen.','Värm grädde med citronskal och lite citronsaft.','Vänd ner pasta och parmesan. Smaka av.']},
@@ -40,7 +41,7 @@ function cards(list){
   return list.length?`<div class="grid">${list.map(recipe=>recipeCard(recipe,true)).join('')}</div>`:'<p class="muted">Inga recept hittades.</p>';
 }
 function recipeCardSummary(recipe){
-  return recipe.id>0?`${recipe.time} min · ${recipe.cat}`:[recipe.time?`${recipe.time} min`:(recipe.ingredients.length?`${recipe.servings} portioner`:"Bokmärke"),...recipeLabels(recipe)].join(' · ');
+  return recipe.id>0?`${recipe.time} min · ${recipe.cat}`:[recipe.time?`${recipe.time} min`:(recipe.ingredients.length?`${recipe.servings} portioner`:"Bokmärke"),...recipeLabels(recipe),recipeSourceName(recipe)].filter(Boolean).join(' · ');
 }
 function recipeCard(recipe,canPlan=false,dayIndex=null){
   const summary=recipeCardSummary(recipe);
@@ -143,7 +144,89 @@ function clearWeeklyPlan(){
   render();
 }
 
-function show(id,reset=true){let r=findRecipe(id);if(reset)portions=r.servings||4;$('detail').innerHTML=`<div class="top"><small>${r.id>0?"MATRO · EGET EXEMPELRECEPT":"MATRO · IMPORTERAT RECEPT"}</small><button onclick="closeRecipe()">Stäng ×</button></div><div class="art" data-recipe-id="${r.id}" style="--bg:${r.bg||"var(--soft)"};border-radius:16px;margin-top:12px">${recipeImage(r)}</div><h2>${esc(r.name)}</h2><div class="recipe-meta"><div>${r.id>0?`<small>${r.time} minuter · ${r.cat}</small>`:(recipeSourceLink(r.url)?`<a href="${esc(recipeSourceLink(r.url))}" target="_blank" rel="noopener noreferrer">Öppna originalreceptet</a>`:"")}</div><div class="wake-row"><button id="wake-button" class="wake-switch" type="button" role="switch" aria-checked="false" onclick="toggleScreenWake()">Håll skärmen tänd<span aria-hidden="true"></span></button><small id="wake-status" role="status"></small></div></div><div class="actions"><button onclick="portions=Math.max(1,portions-1);show(${id},false)">−</button><button disabled>${portions} portioner</button><button onclick="portions=Math.min(${r.id>0?20:100},portions+1);show(${id},false)">+</button></div><h2>Ingredienser</h2>${r.ingredients.map(i=>`<div class="line"><label class="shopping-item"><input type="checkbox"><span>${i[0]?esc(+(i[0]*portions/(r.servings||4)).toFixed(2)+" "+i[1])+" ":""}${esc(i[2])}</span></label></div>`).join('')}${r.ingredients.length?`<button class="primary" style="margin-top:15px" onclick="addRecipe(${id},portions);this.textContent='✓ Tillagt'">Lägg i inköpslistan</button>`:'<p class="muted">Öppna originalreceptet för ingredienser.</p>'}<h2>Gör så här</h2>${r.steps.map((s,i)=>`<p><b>${i+1}.</b> ${esc(s)}</p>`).join('')}${r.id<0?importedRecipeControls(r):""}`;if(!$('detail').open)$('detail').showModal();updateWakeButton()}
+
+function recipeSourceName(recipe){
+  const source=recipeSourceLink(recipe.url);
+  if(!source)return '';
+  const domain=new URL(source).hostname.replace(/^www\./,'');
+  return {'ica.se':'ICA','arla.se':'Arla','coop.se':'Coop','koket.se':'Köket'}[domain]||domain;
+}
+function editImportedRecipe(id){
+  const recipe=findRecipe(id);
+  if(!recipe||recipe.id>0)return;
+  const ingredientText=recipe.ingredients.map(([amount,unit,name])=>
+    [amount||'',unit,name].filter(Boolean).join(' ')).join('\n');
+  $('detail').innerHTML=`<div class="top"><h2>Redigera recept</h2><button type="button" onclick="show(${id},false)">Avbryt</button></div>
+    <form class="source-form" onsubmit="saveRecipeEdits(event,${id})">
+      <label>Receptnamn<input name="title" value="${esc(recipe.name)}" required maxlength="200"></label>
+      <label>Källänk<input name="url" type="url" value="${esc(recipe.url||'')}"></label>
+      <label>Portioner<input name="servings" type="number" min="1" max="100" required value="${recipe.servings||4}"></label>
+      <label>Tillagningstid i minuter<input name="minutes" type="number" min="1" max="1440" value="${recipe.time||''}"></label>
+      <label>Ingredienser, en per rad<textarea name="ingredients" rows="7">${esc(ingredientText)}</textarea></label>
+      <label>Tillagning<textarea name="steps" rows="7">${esc(recipe.steps.join('\n'))}</textarea></label>
+      <button class="primary">Spara ändringar</button><p class="muted" role="status" id="edit-status" hidden></p>
+    </form>`;
+  const form=$('detail').querySelector('form');
+  form.originalIngredients=ingredientText;
+  form.elements.title.focus();
+}
+function saveRecipeEdits(event,id){
+  event.preventDefault();
+  const recipe=findRecipe(id);
+  if(!recipe||recipe.id>0)return;
+  const form=event.currentTarget;
+  const data=new FormData(form);
+  const name=data.get('title').trim();
+  const url=recipeSourceLink(data.get('url'));
+  if(!name||(data.get('url').trim()&&!url)){
+    const status=$('edit-status');status.hidden=false;status.textContent='Ange receptnamn och en giltig källänk om du vill ha en.';
+    return;
+  }
+  const next={...recipe,name,url,servings:Number(data.get('servings')),time:validRecipeTime(Number(data.get('minutes'))),
+    ingredients:data.get('ingredients')===form.originalIngredients?recipe.ingredients:recipeLines(data.get('ingredients')).map(readIngredient),
+    steps:recipeLines(data.get('steps'))};
+  if(!persistImportedRecipeEdit(recipe,next)){
+    const status=$('edit-status');status.hidden=false;status.textContent='Ändringarna kunde inte sparas. Kontrollera lagringsutrymmet.';
+    return;
+  }
+  render();
+  show(id);
+}
+function persistImportedRecipeEdit(recipe,next){
+  const index=state.imports.indexOf(recipe);
+  if(index<0)return false;
+  const previousList=structuredClone(state.list);
+  state.imports[index]=next;
+  if(days.some((_,day)=>plannedMeal(day)?.recipe.id===recipe.id))syncWeekList();
+  try{localStorage.setItem('matro-v1',JSON.stringify(state));return true;}
+  catch{state.imports[index]=recipe;state.list=previousList;return false;}
+}
+async function setRecipePhoto(input,id){
+  const recipe=findRecipe(id);
+  const file=input.files[0];
+  if(!recipe||recipe.id>0||!file)return;
+  const url=URL.createObjectURL(file);
+  const status=$('recipe-photo-status');
+  try{
+    const img=new Image();
+    img.src=url;
+    await img.decode();
+    if(!input.isConnected||findRecipe(id)!==recipe)return;
+    const photo=photoDataUrl(img,640,.78);
+    if(!persistImportedRecipeEdit(recipe,{...recipe,photo}))throw Error();
+    render();
+    show(id,false);
+  }catch{
+    if(status?.isConnected)status.textContent='Bilden kunde inte sparas. Prova en mindre JPEG- eller PNG-bild.';
+  }finally{URL.revokeObjectURL(url);}
+}
+function importedRecipeActions(recipe){
+  return `<button type="button" aria-label="Redigera recept" onclick="editImportedRecipe(${recipe.id})">✎</button>
+    <button type="button" aria-label="Lägg till eget foto" onclick="$('recipe-photo-file').click()">📷</button>
+    <input id="recipe-photo-file" type="file" accept="image/*" hidden onchange="setRecipePhoto(this,${recipe.id})">`;
+}
+
+function show(id,reset=true){let r=findRecipe(id);if(reset)portions=r.servings||4;$('detail').innerHTML=`<div class="top"><small>${r.id>0?"MATRO · EGET EXEMPELRECEPT" : ["MATRO · IMPORTERAT RECEPT",recipeSourceName(r)].filter(Boolean).join(" · ")}</small><div class="detail-tools">${r.id<0?importedRecipeActions(r):""}<button onclick="closeRecipe()">Stäng ×</button></div></div><p id="recipe-photo-status" class="muted" role="status"></p><div class="art" data-recipe-id="${r.id}" style="--bg:${r.bg||"var(--soft)"};border-radius:16px;margin-top:12px">${recipeImage(r)}</div><h2>${esc(r.name)}</h2><div class="recipe-meta"><div>${r.id>0?`<small>${r.time} minuter · ${r.cat}</small>`:(recipeSourceLink(r.url)?`<a href="${esc(recipeSourceLink(r.url))}" target="_blank" rel="noopener noreferrer">Öppna originalreceptet</a>`:"")}</div><div class="wake-row"><button id="wake-button" class="wake-switch" type="button" role="switch" aria-checked="false" onclick="toggleScreenWake()">Håll skärmen tänd<span aria-hidden="true"></span></button><small id="wake-status" role="status"></small></div></div><div class="actions"><button onclick="portions=Math.max(1,portions-1);show(${id},false)">−</button><button disabled>${portions} portioner</button><button onclick="portions=Math.min(${r.id>0?20:100},portions+1);show(${id},false)">+</button></div><h2>Ingredienser</h2>${r.ingredients.map(i=>`<div class="line"><label class="shopping-item"><input type="checkbox"><span>${i[0]?esc(+(i[0]*portions/(r.servings||4)).toFixed(2)+" "+i[1])+" ":""}${esc(i[2])}</span></label></div>`).join('')}${r.ingredients.length?`<button class="primary" style="margin-top:15px" onclick="addRecipe(${id},portions);this.textContent='✓ Tillagt'">Lägg i inköpslistan</button>`:'<p class="muted">Öppna originalreceptet för ingredienser.</p>'}<h2>Gör så här</h2>${r.steps.map((s,i)=>`<p><b>${i+1}.</b> ${esc(s)}</p>`).join('')}${r.id<0?importedRecipeControls(r):""}`;if(!$('detail').open)$('detail').showModal();updateWakeButton()}
 function plannedMeal(day){
   const entry=state.plan[day];
   const recipe=findRecipe(Number(entry?.id??entry));
@@ -241,6 +324,9 @@ function shoppingCategory(name){
     .split(/\s+(?:med|smaksatt med|smak av)\s+|[,;(]/,1)[0].trim();
   if(/\b(?:rostad|torkad|malen|mortlad|granulerad)\b.*\b(?:lok|vitlok|ingefara|orter|oregano|timjan|basilika|koriander|dragon)\b/.test(base)
     ||/\b(?:cayennepeppar|spiskummin|gurkmeja|kanel|kardemumma|lokpulver|vitlokspulver|chilipulver|chili flakes|chiliflakes|vaniljsocker)\b/.test(base))return 'Att ha hemma';
+  if(/\b(?:avokadoolja|druvkarnolja|jordnotsolja)\b/.test(base))return 'Att ha hemma';
+  if(/\b(?:majonn[aä]s|aioli|salladsdressing|kokosvatten|pastasas|konserverade kikartor|tonfisk pa burk|kronartskockshjartan|bambuskott)\b/.test(base))return 'Skafferi';
+  if(/\b(?:sojagurt|havreyoghurt|havrefraiche|vaxtbaserad yoghurt|vaxtbaserad gradde)\b/.test(base))return 'Mejeri och ägg';
   if(/\b(?:kokosgradde|nudelpaket|risnudlar|glasnudlar|jasminris|basmatiris|gryn|bakchoklad|kakao|kokosflingor|sesamfro|mandelspan|honung|sirap|tahini|tapenade|sriracha|worcestersas|rivna tomater|tomatkonserv|soltorkade tomater|inlagd gurka|picklad lok)\b/.test(base))return 'Skafferi';
   if(/\b(?:sojafars|vegofars|sojaprotein|seitan|sojabitar|vegobullar|vegobiffar|vegokorv|edamame|oumph)\b/.test(base))return 'Vegetariskt protein';
   if(/\b(?:creme\s*fraiche|graddfil|matyoghurt|mjukost|farskost|vispgradde|matlagningsgradde|graddost|burrata|mjolk|margarin|filmjolk)\b/.test(base))return 'Mejeri och ägg';
@@ -285,17 +371,57 @@ function shoppingView(){
   return `<div id="shopping-page"><h1>Inköpslista</h1>
     <form class="actions screen-only" onsubmit="addManual(event)"><input id="manual" required placeholder="Lägg till vara" aria-label="Lägg till vara" style="flex:1;min-width:0"><button class="primary" aria-label="Lägg till">+</button></form>
     ${shoppingSections(state.list)}
-    <div class="shopping-actions screen-only"><button onclick="state.list=state.list.filter(item=>!item.done);save();render()">Ta bort avbockade</button><button class="clear-list" onclick="clearShoppingList()" ${state.list.length?'':'disabled'}>Töm inköpslista</button><a class="print-list" href="${esc(shoppingPreviewUrl())}" target="_blank" rel="noopener">Skriv ut</a></div>
+    <div class="shopping-actions screen-only"><button onclick="state.list=state.list.filter(item=>!item.done);save();render()">Ta bort avbockade</button><button class="clear-list" onclick="clearShoppingList()" ${state.list.length?'':'disabled'}>Töm inköpslista</button><button class="print-list" type="button" onclick="openShoppingPreview()">Skriv ut</button></div>
   </div>`;
 }
 
 
 
-function shoppingPreviewUrl(){
-  const url=new URL(location.href);
-  const items=state.list.map(item=>({name:item.name,qty:item.qty,unit:item.unit,done:!!item.done}));
-  url.hash='inkopslista='+encodeURIComponent(JSON.stringify(items));
-  return url.href;
+
+let previewItems=null;
+function openShoppingPreview(){
+  renderShoppingPreview(state.list.map(item=>({...item})));
+}
+function closeShoppingPreview(){
+  if(location.hash.startsWith('#inkopslista='))history.replaceState(null,'',location.pathname+location.search);
+  previewItems=null;
+  document.title='Matro';
+  document.body.classList.remove('shopping-preview');
+  tab=4;
+  render();
+}
+function renderShoppingPreview(items){
+  previewItems=items;
+  document.title='Inköpslista – Matro';
+  document.body.classList.add('shopping-preview');
+  $('view').innerHTML=`<section aria-label="Förhandsgranskning av inköpslistan">
+    <h1>Inköpslista</h1>
+    <div class="actions screen-only">
+      <button class="primary" type="button" onclick="shareShoppingPreview()">Dela</button>
+      <button type="button" onclick="window.print()">Skriv ut</button>
+      <button type="button" onclick="closeShoppingPreview()">Tillbaka</button>
+    </div>
+    <p id="preview-status" class="muted screen-only" role="status"></p>
+    ${shoppingSections(items,true)}
+  </section>`;
+}
+async function shareShoppingPreview(){
+  if(!previewItems)return;
+  const groups=new Map();
+  for(const item of previewItems){
+    const category=shoppingCategory(item.name);
+    if(!groups.has(category))groups.set(category,[]);
+    const amount=Number.isFinite(item.qty)&&item.qty?`${+item.qty.toFixed(2)} ${item.unit||''} `:'';
+    groups.get(category).push(`${item.done?'☑':'☐'} ${amount}${item.name}`);
+  }
+  const text=['Inköpslista',...[...groups].map(([category,lines])=>`${category}\n${lines.join('\n')}`)].join('\n\n');
+  try{
+    if(navigator.share){await navigator.share({title:'Inköpslista',text});return;}
+    await navigator.clipboard.writeText(text);
+    $('preview-status').textContent='Inköpslistan har kopierats.';
+  }catch(error){
+    if(error.name!=='AbortError'&&$('preview-status'))$('preview-status').textContent='Det gick inte att dela listan här. Prova Skriv ut.';
+  }
 }
 function showShoppingPreview(){
   const prefix='#inkopslista=';
@@ -305,16 +431,7 @@ function showShoppingPreview(){
     const data=JSON.parse(decodeURIComponent(location.hash.slice(prefix.length)));
     if(Array.isArray(data))items=data.filter(item=>item&&typeof item.name==='string');
   }catch{}
-  const original=new URL(location.href);
-  original.hash='';
-  document.title='Inköpslista – Matro';
-  document.body.classList.add('shopping-preview');
-  $('view').innerHTML=`<section aria-label="Förhandsgranskning av inköpslistan">
-    <h1>Inköpslista</h1>
-    <p class="screen-only">Skriv ut på iPhone via <strong>Dela → Skriv ut</strong> i Safari.</p>
-    ${shoppingSections(items,true)}
-    <p class="screen-only"><a href="${esc(original.href)}">Tillbaka till Matro</a></p>
-  </section>`;
+  renderShoppingPreview(items);
   return true;
 }
 
