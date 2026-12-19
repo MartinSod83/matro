@@ -522,10 +522,11 @@ function webSearchView(){
     <h2>Spara i Min kokbok</h2>
     <form class="panel source-form" onsubmit="saveRecipeLink(event)">
       <label>Länk till receptet<input name="url" type="url" required placeholder="https://…"></label>
+      <button type="button" class="primary" onclick="importRecipeLink(this)">Importera recept</button>
       <label>Receptnamn<input name="title" maxlength="200" required></label>
       <details>
         <summary>Lägg till ingredienser och tillagning</summary>
-        <label>Portioner<input name="servings" type="number" min="1" max="100" value="4"></label>
+        <label>Portioner<input name="servings" type="number" min="1" max="100" value="4" required></label>
         <label>Ingredienser, en per rad<textarea name="ingredients" rows="5"></textarea></label>
         <label>Tillagning, ett steg per rad<textarea name="steps" rows="4"></textarea></label>
       </details>
@@ -548,6 +549,50 @@ function recipeSourceLink(value){
   }catch{}
   return '';
 }
+
+async function importRecipeLink(button){
+  const form=button.form;
+  const source=form.elements.url.value.trim();
+  const status=$('source-status');
+  status.hidden=false;
+  if(!recipeSourceLink(source)){
+    status.textContent='Klistra in en giltig länk till receptet.';
+    form.elements.url.focus();
+    return;
+  }
+  button.disabled=true;
+  status.textContent='Hämtar receptet…';
+  try{
+    const endpoint=new URL(recipeImportEndpoint);
+    endpoint.searchParams.set('url',source);
+    const response=await fetch(endpoint,{signal:AbortSignal.timeout(12000)});
+    const data=await response.json();
+    if(!form.isConnected||form.elements.url.value.trim()!==source)return;
+    if(!response.ok){
+      status.textContent=response.status===404?'Uppdatera Matros Worker i Cloudflare för att aktivera länkimporten.':data.error;
+      return;
+    }
+    const clean=value=>{
+      const template=document.createElement('template');
+      template.innerHTML=value;
+      return template.content.textContent.trim();
+    };
+    form.elements.url.value=data.url;
+    form.elements.title.value=clean(data.name);
+    form.elements.ingredients.value=data.ingredients.map(clean).join('\n');
+    form.elements.steps.value=data.steps.map(clean).join('\n');
+    const portions=Number(String(data.yield??'').match(/\d+/)?.[0]);
+    form.elements.servings.value=portions>0&&portions<=100?portions:'';
+    form.dataset.importedUrl=data.url;
+    form.dataset.recipeTime=data.time||'';
+    form.querySelector('details').open=true;
+    status.textContent='Kontrollera receptet och välj Spara i Matro.';
+    form.elements.title.focus();
+  }catch{
+    if(form.isConnected)status.textContent='Det gick inte att hämta receptet. Prova igen.';
+  }finally{button.disabled=false;}
+}
+
 function saveRecipeLink(event){
   event.preventDefault();
   const data=new FormData(event.currentTarget);
@@ -568,6 +613,7 @@ function saveRecipeLink(event){
   const id=existing?.id??Math.min(0,...state.imports.map(recipe=>recipe.id))-1;
   const recipe={
     ...existing,id,name,url,
+    time:event.currentTarget.dataset.importedUrl===url?validRecipeTime(Number(event.currentTarget.dataset.recipeTime)):existing?.time,
     servings:data.get('ingredients').trim()?Number(data.get('servings'))||4:existing?.servings||4,
     ingredients:data.get('ingredients').trim()?recipeLines(data.get('ingredients')).map(readIngredient):existing?.ingredients||[],
     steps:data.get('steps').trim()?recipeLines(data.get('steps')):existing?.steps||[]
