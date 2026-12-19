@@ -12,7 +12,7 @@
 .source-form,.source-form label{display:grid;gap:7px}.source-form{gap:12px}.source-form details label{margin:8px 0}.source-form textarea{width:100%;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:8px}.source-form summary{cursor:pointer}
 .bookmark-setup{margin:12px 0}.bookmark-setup li{margin:6px 0}.bookmark-setup textarea{display:block;width:100%;margin-top:8px}.bookmark-setup summary{cursor:pointer}#detail{width:min(96vw,760px);max-width:96vw;max-height:calc(100dvh - 20px);margin:auto}#detail::backdrop{background:rgba(15,24,17,.77)}.detail-tools{display:flex;gap:6px;flex-shrink:0}.detail-tools button{padding:7px}.detail-tools input[hidden],#recipe-photo-status:empty{display:none}.week-grid .meal-day{display:flex;flex-direction:column}.week-grid .meal-controls{margin-top:auto;padding-top:8px}.week-grid .meal-day h2{flex:none}
 #detail .art{position:relative}#detail #recipe-photo-file[hidden]{display:none}.recipe-round{width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--edge)}.recipe-round svg{width:21px;height:21px}.recipe-camera{position:absolute;top:8px;right:8px;z-index:1}.recipe-pencil{margin-top:6px}.shopping-preview{color-scheme:light;--ink:#000;--sub:#333;--page:#fff;--surface:#fff;--edge:#aaa;--soft:#eee;--accent:#111;--on:#fff;background:#fff;color:#000}.shopping-preview .shopping-group{box-shadow:none;background:#fff}.shopping-preview .shopping-item input{accent-color:#000}
-</style><main><div class="top"><div class="brand">matro<span style="color:#8c9e78">.</span></div><select class="theme" aria-label="Utseende" id="theme" onchange="setTheme(this.value)"><option value="system">System</option><option value="light">Ljust</option><option value="dark">Mörkt</option></select></div><div id="view"><h1>Vad ska vi äta?</h1><p>Matro behöver JavaScript för att fungera. Om detta meddelande ligger kvar, öppna filen i Safari eller Chrome istället för i förhandsvisningen.</p></div></main><nav id="nav"></nav><dialog id="detail"></dialog><dialog id="week-picker" aria-labelledby="week-picker-title"></dialog><div class="sr-only" id="plan-status" role="status"></div><script>
+.search-web-link{display:grid;place-items:center;min-height:46px;padding:8px 12px;border-radius:12px;background:var(--accent);color:var(--on);text-decoration:none;text-align:center}.search-web-link[aria-disabled=true]{opacity:.55}</style><main><div class="top"><div class="brand">matro<span style="color:#8c9e78">.</span></div><select class="theme" aria-label="Utseende" id="theme" onchange="setTheme(this.value)"><option value="system">System</option><option value="light">Ljust</option><option value="dark">Mörkt</option></select></div><div id="view"><h1>Vad ska vi äta?</h1><p>Matro behöver JavaScript för att fungera. Om detta meddelande ligger kvar, öppna filen i Safari eller Chrome istället för i förhandsvisningen.</p></div></main><nav id="nav"></nav><dialog id="detail"></dialog><dialog id="week-picker" aria-labelledby="week-picker-title"></dialog><div class="sr-only" id="plan-status" role="status"></div><script>
 window.addEventListener("error",function(e){document.getElementById("view").innerHTML="<h1>Matro kunde inte starta</h1><p></p>";document.querySelector("#view p").textContent=e.message;});
 const recipes=[
 {id:1,name:'Krämig citronpasta',emoji:'🍝',bg:'#e8dfbc',time:20,cat:'Vegetariskt',ingredients:[[300,'g','pasta'],[2,'dl','grädde'],[1,'st','citron'],[80,'g','parmesan']],steps:['Koka pastan enligt förpackningen.','Värm grädde med citronskal och lite citronsaft.','Vänd ner pasta och parmesan. Smaka av.']},
@@ -715,10 +715,10 @@ function acceptPageRecipe(){
 
 function webSearchView(){
   return `<h1>Sök recept</h1>
-    <form class="online-form" action="https://www.google.com/search" method="get" target="_self" onsubmit="return openRecipeSearch(event)">
+    <form class="online-form" onsubmit="openRecipeSearch(event)">
       <label class="online-label" for="web-query">Vad vill du laga?</label>
-      <input id="web-query" class="online-query" type="search" name="q" required maxlength="100" placeholder="T.ex. currykyckling">
-      <button class="primary">Sök på webben</button>
+      <input id="web-query" class="online-query" type="search" name="q" required maxlength="100" oninput="updateRecipeSearchLink()" placeholder="T.ex. currykyckling">
+      <a class="search-web-link" id="web-search-link" role="link" aria-disabled="true">Sök på webben</a>
     </form>
 <details class="panel bookmark-setup"><summary>Installera bokmärket Spara i Matro</summary>
       <ol><li>Lägg till ett vanligt bokmärke i Safari och döp det till Spara i Matro.</li><li>Kopiera koden nedan. Redigera bokmärket och ersätt dess webbadress med koden.</li><li>Öppna ett recept i Safari och välj bokmärket Spara i Matro.</li></ol>
@@ -741,13 +741,24 @@ function webSearchView(){
       <p class="muted" role="status" id="source-status" hidden></p>
     </form>`;
 }
+function updateRecipeSearchLink(){
+  const link=$('web-search-link');
+  const term=$('web-query').value.trim();
+  if(!term){
+    link.removeAttribute('href');
+    link.setAttribute('aria-disabled','true');
+    return;
+  }
+  const url=new URL('https://www.google.com/search');
+  url.searchParams.set('q',term+' recept');
+  link.href=url.href;
+  link.removeAttribute('aria-disabled');
+}
 function openRecipeSearch(event){
-  const field=event.currentTarget.elements.q;
-  const term=field.value.trim();
-  if(!term){event.preventDefault();field.focus();return false;}
-  field.value=`${term} recept`;
-  setTimeout(()=>{field.value=term;},0);
-  return true;
+  event.preventDefault();
+  updateRecipeSearchLink();
+  const link=$('web-search-link');
+  if(link.hasAttribute('href'))link.click();
 }
 function recipeSourceLink(value){
   try{
